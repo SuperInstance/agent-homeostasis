@@ -43,6 +43,10 @@ pub struct HomeostaticAgent {
     pub paused: bool,
     /// Number of feedback cycles completed
     pub cycles: usize,
+    /// Controller output per gauge from the last `cycle`. For you to act on:
+    /// the action rules do not use it.
+    #[serde(default)]
+    pub last_outputs: HashMap<String, f64>,
 }
 
 impl HomeostaticAgent {
@@ -57,6 +61,7 @@ impl HomeostaticAgent {
             health: 1.0,
             paused: false,
             cycles: 0,
+            last_outputs: HashMap::new(),
         }
     }
 
@@ -102,6 +107,9 @@ impl HomeostaticAgent {
 
     /// Update a gauge's value.
     pub fn update_gauge(&mut self, name: &str, value: f64) -> anyhow::Result<()> {
+        if !value.is_finite() {
+            anyhow::bail!("Gauge '{}': value is not a finite number", name)
+        }
         if let Some(gauge) = self.gauges.get_mut(name) {
             gauge.update(value);
             Ok(())
@@ -129,7 +137,8 @@ impl HomeostaticAgent {
         for (name, gauge) in &self.gauges {
             if let Some(controller) = self.controllers.get_mut(name) {
                 let error = gauge.error();
-                controller.compute(error);
+                let output = controller.compute(error).output;
+                self.last_outputs.insert(name.clone(), output);
             }
         }
 

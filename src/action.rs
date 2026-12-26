@@ -106,6 +106,9 @@ impl ActionRule {
     ///
     /// Returns the strength if it should fire, None otherwise.
     pub fn should_fire(&self, satisfaction: f64, value: f64, ideal: f64) -> Option<f64> {
+        if !value.is_finite() {
+            return None;
+        }
         let is_high = value > ideal;
 
         // Check direction matches
@@ -114,12 +117,9 @@ impl ActionRule {
         }
 
         // Satisfaction is negative when out of bounds, 0-1 when in bounds
-        let severity = if satisfaction < 0.0 {
-            satisfaction.abs()
-        } else {
-            // In bounds but far from ideal
-            1.0 - satisfaction
-        };
+        // 0 at the ideal, up to 1 inside the range, 1 to 2 outside it, so it
+        // never falls as the value moves away.
+        let severity = 1.0 - satisfaction;
 
         if severity >= self.threshold {
             let strength = (severity / self.threshold).min(1.0) * self.max_strength;

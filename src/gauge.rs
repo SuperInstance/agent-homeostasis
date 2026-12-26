@@ -56,10 +56,13 @@ impl<T: Copy + PartialOrd> Gauge<T> {
 
     /// Record a new reading.
     pub fn record(&mut self, value: T) {
-        if self.history.len() >= self.max_history {
-            self.history.remove(0);
+        let keep = self.max_history.saturating_sub(1);
+        if self.history.len() > keep {
+            self.history.drain(..self.history.len() - keep);
         }
-        self.history.push((Instant::now(), value));
+        if self.max_history > 0 {
+            self.history.push((Instant::now(), value));
+        }
         self.value = value;
     }
 
@@ -120,7 +123,7 @@ impl Gauge<f64> {
         self.value - self.setpoint.ideal
     }
 
-    /// Pre-built gauge types for common agent metrics.
+    // Pre-built gauge types for common agent metrics.
 
     /// Accuracy gauge (0.0 to 1.0, ideal 0.95).
     pub fn accuracy(value: f64) -> Self {

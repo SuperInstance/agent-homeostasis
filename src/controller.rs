@@ -99,15 +99,17 @@ impl PIDController {
     ///
     /// Returns the control output (correction strength) and the individual
     /// term components for debugging.
+    /// A non-finite error gives a zero output and leaves the state alone.
     pub fn compute(&mut self, error: f64) -> PIDOutput {
+        if !error.is_finite() {
+            return PIDOutput::default();
+        }
         // Proportional term
         let p_term = self.kp * error;
 
         // Integral term (with anti-windup)
         self.integral += error;
-        self.integral = self
-            .integral
-            .clamp(-self.integral_limit, self.integral_limit);
+        self.integral = limit(self.integral, -self.integral_limit, self.integral_limit);
         let i_term = self.ki * self.integral;
 
         // Derivative term
@@ -116,7 +118,7 @@ impl PIDController {
         self.prev_error = error;
 
         // Combined output (clamped)
-        let output = (p_term + i_term + d_term).clamp(self.output_min, self.output_max);
+        let output = limit(p_term + i_term + d_term, self.output_min, self.output_max);
 
         PIDOutput {
             output,
@@ -130,7 +132,7 @@ impl PIDController {
     ///
     /// `dt` is in seconds.
     pub fn compute_with_dt(&mut self, error: f64, dt: f64) -> PIDOutput {
-        if dt <= 0.0 {
+        if dt.is_nan() || dt <= 0.0 || !error.is_finite() {
             return PIDOutput {
                 output: 0.0,
                 p_term: 0.0,
@@ -142,16 +144,14 @@ impl PIDController {
         let p_term = self.kp * error;
 
         self.integral += error * dt;
-        self.integral = self
-            .integral
-            .clamp(-self.integral_limit, self.integral_limit);
+        self.integral = limit(self.integral, -self.integral_limit, self.integral_limit);
         let i_term = self.ki * self.integral;
 
         let derivative = (error - self.prev_error) / dt;
         let d_term = self.kd * derivative;
         self.prev_error = error;
 
-        let output = (p_term + i_term + d_term).clamp(self.output_min, self.output_max);
+        let output = limit(p_term + i_term + d_term, self.output_min, self.output_max);
 
         PIDOutput {
             output,
@@ -169,6 +169,11 @@ impl PIDController {
 }
 
 /// Output of a PID computation, with individual terms for introspection.
+/// Like `clamp`, but limits given in the wrong order (or NaN) do not panic.
+fn limit(value: f64, a: f64, b: f64) -> f64 {
+    value.max(a.min(b)).min(a.max(b))
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct PIDOutput {
     /// Total control output

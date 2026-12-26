@@ -24,6 +24,10 @@
 //! - [`organism`] — The whole agent as an organism
 //! - [`ecology`] — Multi-agent ecology
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
+
 pub mod action;
 pub mod controller;
 pub mod ecology;
