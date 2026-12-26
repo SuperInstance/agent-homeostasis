@@ -42,7 +42,7 @@ fn test_ecology_health_average() {
     // plus satisfaction of 0.7 in same range
     // Not exact 0.8, but should be between 0 and 1
     let h = ecology.ecology_health();
-    assert!(h >= 0.0 && h <= 1.0);
+    assert!((0.0..=1.0).contains(&h));
 }
 
 #[test]
