@@ -9,7 +9,6 @@
 /// Just as baroreceptors track blood pressure and chemoreceptors track blood CO₂,
 /// gauges are the sensory receptors of an AI agent. They don't make decisions —
 /// they *measure*.
-
 use std::time::Instant;
 
 use serde::{Deserialize, Serialize};

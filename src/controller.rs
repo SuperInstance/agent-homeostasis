@@ -105,7 +105,9 @@ impl PIDController {
 
         // Integral term (with anti-windup)
         self.integral += error;
-        self.integral = self.integral.clamp(-self.integral_limit, self.integral_limit);
+        self.integral = self
+            .integral
+            .clamp(-self.integral_limit, self.integral_limit);
         let i_term = self.ki * self.integral;
 
         // Derivative term
@@ -140,7 +142,9 @@ impl PIDController {
         let p_term = self.kp * error;
 
         self.integral += error * dt;
-        self.integral = self.integral.clamp(-self.integral_limit, self.integral_limit);
+        self.integral = self
+            .integral
+            .clamp(-self.integral_limit, self.integral_limit);
         let i_term = self.ki * self.integral;
 
         let derivative = (error - self.prev_error) / dt;

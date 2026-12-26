@@ -3,12 +3,12 @@
 use std::collections::HashMap;
 
 use agent_homeostasis::{
-    action::{Action, ActionRule, ActionResult},
+    action::{Action, ActionResult, ActionRule},
     controller::PIDController,
     feedback::{FeedbackLoop, FeedbackPhase, FeedbackStatus},
     gauge::Gauge,
     organism::HomeostaticAgent,
-    setpoint::{DynamicSetpoint, Setpoint, Adjustment},
+    setpoint::{Adjustment, DynamicSetpoint, Setpoint},
 };
 
 // ============================================================
@@ -143,8 +143,7 @@ fn test_gauge_error_from_ideal() {
 
 #[test]
 fn test_pid_proportional_only() {
-    let mut pid = PIDController::proportional_only(1.0)
-        .with_output_limits(-10.0, 10.0);
+    let mut pid = PIDController::proportional_only(1.0).with_output_limits(-10.0, 10.0);
     let out = pid.compute(2.0);
     assert!((out.output - 2.0).abs() < 0.001);
     assert!((out.p_term - 2.0).abs() < 0.001);
@@ -152,8 +151,7 @@ fn test_pid_proportional_only() {
 
 #[test]
 fn test_pid_converges_to_setpoint() {
-    let mut pid = PIDController::new(0.8, 0.1, 0.3)
-        .with_output_limits(-10.0, 10.0);
+    let mut pid = PIDController::new(0.8, 0.1, 0.3).with_output_limits(-10.0, 10.0);
 
     let mut value = 5.0;
     let setpoint = 0.0;
@@ -166,13 +164,16 @@ fn test_pid_converges_to_setpoint() {
     }
 
     // Should have converged close to setpoint
-    assert!(value.abs() < 0.5, "Value should be near setpoint, got {}", value);
+    assert!(
+        value.abs() < 0.5,
+        "Value should be near setpoint, got {}",
+        value
+    );
 }
 
 #[test]
 fn test_pid_integral_accumulates() {
-    let mut pid = PIDController::pi(0.0, 1.0)
-        .with_output_limits(-100.0, 100.0);
+    let mut pid = PIDController::pi(0.0, 1.0).with_output_limits(-100.0, 100.0);
     pid.compute(1.0);
     pid.compute(1.0);
     assert!(pid.integral > 0.0);
@@ -205,16 +206,14 @@ fn test_pid_reset() {
 
 #[test]
 fn test_pid_output_clamping() {
-    let mut pid = PIDController::proportional_only(100.0)
-        .with_output_limits(-1.0, 1.0);
+    let mut pid = PIDController::proportional_only(100.0).with_output_limits(-1.0, 1.0);
     let out = pid.compute(10.0);
     assert_eq!(out.output, 1.0);
 }
 
 #[test]
 fn test_pid_compute_with_dt() {
-    let mut pid = PIDController::new(1.0, 1.0, 1.0)
-        .with_output_limits(-10.0, 10.0);
+    let mut pid = PIDController::new(1.0, 1.0, 1.0).with_output_limits(-10.0, 10.0);
     let out = pid.compute_with_dt(1.0, 1.0);
     assert!(out.output != 0.0);
 
@@ -269,7 +268,9 @@ fn test_action_names() {
 
 #[test]
 fn test_action_default_severity() {
-    assert!(Action::EscalateToHuman.default_severity() > Action::ThrottleRequests.default_severity());
+    assert!(
+        Action::EscalateToHuman.default_severity() > Action::ThrottleRequests.default_severity()
+    );
 }
 
 // ============================================================
@@ -286,20 +287,14 @@ fn test_feedback_loop_creation() {
 #[test]
 fn test_feedback_loop_add_gauge() {
     let mut fl = FeedbackLoop::new();
-    fl.add_gauge(
-        Gauge::accuracy(0.9),
-        PIDController::default_tuned(),
-    );
+    fl.add_gauge(Gauge::accuracy(0.9), PIDController::default_tuned());
     assert_eq!(fl.gauges.len(), 1);
 }
 
 #[test]
 fn test_feedback_loop_stable() {
     let mut fl = FeedbackLoop::new();
-    fl.add_gauge(
-        Gauge::accuracy(0.95),
-        PIDController::default_tuned(),
-    );
+    fl.add_gauge(Gauge::accuracy(0.95), PIDController::default_tuned());
 
     let values = HashMap::from([("accuracy".to_string(), 0.95)]);
     fl.measure(&values);
@@ -313,10 +308,7 @@ fn test_feedback_loop_stable() {
 #[test]
 fn test_feedback_loop_correcting() {
     let mut fl = FeedbackLoop::new();
-    fl.add_gauge(
-        Gauge::latency_ms(600.0),
-        PIDController::default_tuned(),
-    );
+    fl.add_gauge(Gauge::latency_ms(600.0), PIDController::default_tuned());
     fl.add_action_rule(ActionRule::new(
         "latency_ms",
         Action::ThrottleRequests,
@@ -380,11 +372,7 @@ fn test_agent_creation() {
 #[test]
 fn test_agent_health_decreases_on_drift() {
     let mut agent = HomeostaticAgent::new("test");
-    agent.add_gauge(
-        Gauge::accuracy(0.95),
-        PIDController::default_tuned(),
-        1.0,
-    );
+    agent.add_gauge(Gauge::accuracy(0.95), PIDController::default_tuned(), 1.0);
 
     let initial_health = agent.compute_health();
 
@@ -444,8 +432,7 @@ fn test_agent_update_nonexistent_gauge() {
 #[test]
 fn test_pid_stabilizes_oscillating_system() {
     // Simulate an oscillating system and show PID damps it
-    let mut pid = PIDController::new(0.6, 0.05, 0.4)
-        .with_output_limits(-5.0, 5.0);
+    let mut pid = PIDController::new(0.6, 0.05, 0.4).with_output_limits(-5.0, 5.0);
 
     let setpoint = 10.0;
     let mut value = 20.0; // Start far from setpoint
@@ -464,7 +451,11 @@ fn test_pid_stabilizes_oscillating_system() {
     }
 
     // After 100 iterations, oscillation should be damped
-    assert!(max_amplitude < 2.0, "Oscillation should be damped, max amplitude: {}", max_amplitude);
+    assert!(
+        max_amplitude < 2.0,
+        "Oscillation should be damped, max amplitude: {}",
+        max_amplitude
+    );
 }
 
 #[test]
@@ -481,7 +472,11 @@ fn test_full_feedback_stabilization() {
     }
 
     let gauge = fl.gauges.get("error_rate").unwrap();
-    assert!(gauge.value < 0.3, "Error rate should have decreased, got {}", gauge.value);
+    assert!(
+        gauge.value < 0.3,
+        "Error rate should have decreased, got {}",
+        gauge.value
+    );
 }
 
 #[test]
@@ -503,5 +498,10 @@ fn test_multi_gauge_agent_stabilization() {
     // Final health should be better than initial
     let initial = history.first().unwrap();
     let final_h = history.last().unwrap();
-    assert!(final_h >= initial, "Health should improve: {} -> {}", initial, final_h);
+    assert!(
+        final_h >= initial,
+        "Health should improve: {} -> {}",
+        initial,
+        final_h
+    );
 }

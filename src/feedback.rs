@@ -15,7 +15,7 @@
 
 use std::collections::HashMap;
 
-use crate::action::{Action, ActionRule, ActionResult};
+use crate::action::{Action, ActionResult, ActionRule};
 use crate::controller::PIDController;
 use crate::gauge::Gauge;
 
@@ -143,11 +143,7 @@ impl FeedbackLoop {
                 let ideal = gauge.setpoint.ideal;
 
                 if let Some(strength) = rule.should_fire(satisfaction, value, ideal) {
-                    let result = ActionResult::success(
-                        rule.action,
-                        strength,
-                        &rule.gauge_name,
-                    );
+                    let result = ActionResult::success(rule.action, strength, &rule.gauge_name);
                     actions.push(result);
                 }
             }
@@ -165,7 +161,8 @@ impl FeedbackLoop {
     pub fn verify(&mut self) -> FeedbackStatus {
         self.phase = FeedbackPhase::Verify;
 
-        let deviations = self.gauges
+        let deviations = self
+            .gauges
             .iter()
             .filter(|(_, g)| !g.is_healthy())
             .map(|(name, _)| name.clone())
@@ -175,9 +172,12 @@ impl FeedbackLoop {
             self.correction_count = 0;
             FeedbackStatus::Stable
         } else if self.correction_count >= self.max_correction_cycles {
-            FeedbackStatus::Unstable { failed_gauges: deviations }
+            FeedbackStatus::Unstable {
+                failed_gauges: deviations,
+            }
         } else {
-            let corrective_actions: Vec<Action> = self.action_rules
+            let corrective_actions: Vec<Action> = self
+                .action_rules
                 .iter()
                 .filter(|rule| deviations.contains(&rule.gauge_name))
                 .map(|rule| rule.action)
@@ -187,7 +187,10 @@ impl FeedbackLoop {
     }
 
     /// Run a complete feedback cycle: measure → compare → correct → verify.
-    pub fn run_cycle(&mut self, values: &HashMap<String, f64>) -> (Vec<ActionResult>, FeedbackStatus) {
+    pub fn run_cycle(
+        &mut self,
+        values: &HashMap<String, f64>,
+    ) -> (Vec<ActionResult>, FeedbackStatus) {
         self.measure(values);
         self.compare();
         let actions = self.correct();

@@ -32,9 +32,9 @@ pub mod gauge;
 pub mod organism;
 pub mod setpoint;
 
-pub use action::{Action, ActionRule, ActionResult};
+pub use action::{Action, ActionResult, ActionRule};
 pub use controller::PIDController;
-pub use ecology::{Ecology, ResourcePool, ResourceAllocation};
+pub use ecology::{Ecology, ResourceAllocation, ResourcePool};
 pub use feedback::FeedbackLoop;
 pub use gauge::Gauge;
 pub use organism::HomeostaticAgent;

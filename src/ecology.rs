@@ -79,8 +79,15 @@ impl ResourcePool {
     /// Get total utilization (0.0 to 1.0).
     pub fn utilization(&self) -> f64 {
         let total = self.gpu_compute + self.memory_gb + self.rate_limit + self.token_budget;
-        let allocated = self.allocated_gpu + self.allocated_memory + self.allocated_rate + self.allocated_tokens;
-        if total == 0.0 { 0.0 } else { allocated / total }
+        let allocated = self.allocated_gpu
+            + self.allocated_memory
+            + self.allocated_rate
+            + self.allocated_tokens;
+        if total == 0.0 {
+            0.0
+        } else {
+            allocated / total
+        }
     }
 }
 
@@ -271,17 +278,28 @@ impl Ecology {
 
     /// Find agents in critical condition (below health threshold).
     pub fn critical_agents(&self, threshold: f64) -> Vec<&HomeostaticAgent> {
-        self.agents.iter().filter(|a| a.health < threshold).collect()
+        self.agents
+            .iter()
+            .filter(|a| a.health < threshold)
+            .collect()
     }
 
     /// Get the most fit agent (highest health).
     pub fn fittest(&self) -> Option<&HomeostaticAgent> {
-        self.agents.iter().max_by(|a, b| a.health.partial_cmp(&b.health).unwrap_or(std::cmp::Ordering::Equal))
+        self.agents.iter().max_by(|a, b| {
+            a.health
+                .partial_cmp(&b.health)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     }
 
     /// Get the least fit agent (lowest health).
     pub fn least_fit(&self) -> Option<&HomeostaticAgent> {
-        self.agents.iter().min_by(|a, b| a.health.partial_cmp(&b.health).unwrap_or(std::cmp::Ordering::Equal))
+        self.agents.iter().min_by(|a, b| {
+            a.health
+                .partial_cmp(&b.health)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     }
 
     /// Compute population diversity (variance of health scores).
@@ -290,10 +308,12 @@ impl Ecology {
             return 0.0;
         }
         let mean = self.ecology_health();
-        let variance: f64 = self.agents
+        let variance: f64 = self
+            .agents
             .iter()
             .map(|a| (a.health - mean).powi(2))
-            .sum::<f64>() / self.agents.len() as f64;
+            .sum::<f64>()
+            / self.agents.len() as f64;
         variance
     }
 }

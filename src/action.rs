@@ -87,7 +87,12 @@ pub struct ActionRule {
 
 impl ActionRule {
     /// Create a new action rule.
-    pub fn new(gauge_name: impl Into<String>, action: Action, threshold: f64, fire_on_high: bool) -> Self {
+    pub fn new(
+        gauge_name: impl Into<String>,
+        action: Action,
+        threshold: f64,
+        fire_on_high: bool,
+    ) -> Self {
         Self {
             gauge_name: gauge_name.into(),
             action,
@@ -159,7 +164,12 @@ impl ActionResult {
     }
 
     /// Create a failed action result.
-    pub fn failure(action: Action, strength: f64, gauge_name: impl Into<String>, message: impl Into<String>) -> Self {
+    pub fn failure(
+        action: Action,
+        strength: f64,
+        gauge_name: impl Into<String>,
+        message: impl Into<String>,
+    ) -> Self {
         Self {
             action,
             strength,

@@ -16,11 +16,10 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::action::{Action, ActionRule, ActionResult};
+use crate::action::{Action, ActionResult, ActionRule};
 use crate::controller::PIDController;
 use crate::feedback::FeedbackStatus;
 use crate::gauge::Gauge;
-
 
 /// A homeostatic agent — an organism with multiple regulatory systems.
 ///
@@ -62,12 +61,7 @@ impl HomeostaticAgent {
     }
 
     /// Add a gauge with its controller and weight.
-    pub fn add_gauge(
-        &mut self,
-        gauge: Gauge<f64>,
-        controller: PIDController,
-        weight: f64,
-    ) {
+    pub fn add_gauge(&mut self, gauge: Gauge<f64>, controller: PIDController, weight: f64) {
         let name = gauge.name.clone();
         self.weights.insert(name.clone(), weight);
         self.gauges.insert(name.clone(), gauge);
@@ -92,7 +86,8 @@ impl HomeostaticAgent {
             return 1.0;
         }
 
-        let weighted_sum: f64 = self.gauges
+        let weighted_sum: f64 = self
+            .gauges
             .iter()
             .map(|(name, gauge)| {
                 let weight = self.weights.get(name).copied().unwrap_or(1.0);
@@ -142,14 +137,21 @@ impl HomeostaticAgent {
         for rule in &self.actions {
             if let Some(gauge) = self.gauges.get(&rule.gauge_name) {
                 let satisfaction = gauge.satisfaction();
-                if let Some(strength) = rule.should_fire(satisfaction, gauge.value, gauge.setpoint.ideal) {
-                    actions.push(ActionResult::success(rule.action, strength, &rule.gauge_name));
+                if let Some(strength) =
+                    rule.should_fire(satisfaction, gauge.value, gauge.setpoint.ideal)
+                {
+                    actions.push(ActionResult::success(
+                        rule.action,
+                        strength,
+                        &rule.gauge_name,
+                    ));
                 }
             }
         }
 
         // Check status
-        let unhealthy: Vec<String> = self.gauges
+        let unhealthy: Vec<String> = self
+            .gauges
             .iter()
             .filter(|(_, g)| !g.is_healthy())
             .map(|(n, _)| n.clone())
@@ -158,7 +160,8 @@ impl HomeostaticAgent {
         let status = if unhealthy.is_empty() {
             FeedbackStatus::Stable
         } else {
-            let corrective: Vec<Action> = self.actions
+            let corrective: Vec<Action> = self
+                .actions
                 .iter()
                 .filter(|r| unhealthy.contains(&r.gauge_name))
                 .map(|r| r.action)
@@ -211,11 +214,7 @@ impl HomeostaticAgent {
     pub fn default_agent(id: impl Into<String>) -> Self {
         let mut agent = Self::new(id);
 
-        agent.add_gauge(
-            Gauge::accuracy(0.95),
-            PIDController::default_tuned(),
-            0.3,
-        );
+        agent.add_gauge(Gauge::accuracy(0.95), PIDController::default_tuned(), 0.3);
         agent.add_gauge(
             Gauge::latency_ms(100.0),
             PIDController::default_tuned(),
@@ -231,11 +230,7 @@ impl HomeostaticAgent {
             PIDController::default_tuned(),
             0.15,
         );
-        agent.add_gauge(
-            Gauge::temperature(0.7),
-            PIDController::default_tuned(),
-            0.1,
-        );
+        agent.add_gauge(Gauge::temperature(0.7), PIDController::default_tuned(), 0.1);
 
         agent.compute_health();
         agent
