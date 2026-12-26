@@ -7,6 +7,8 @@
 
 Inspired by **biological homeostasis**: just as living organisms maintain internal stability through feedback mechanisms (body temperature, blood sugar, blood pressure), AI agents need similar systems to stay within their operating envelope.
 
+Severity, which rules compare with their threshold, is 0 at the ideal, up to 1 inside the range and 1 to 2 outside it. The action rules decide from severity; PID outputs are reported in `last_outputs` for you to use and do not choose actions.
+
 ## 🫀 The Biological Analogy
 
 | Biological System | Agent Equivalent | This Crate |
@@ -81,6 +83,7 @@ let mut pid = PIDController::new(0.5, 0.1, 0.2)  // kp, ki, kd
     .with_integral_limit(10.0);
 
 let error = 0.3;  // current - ideal
+// (the output clamps to the limits above)
 let output = pid.compute(error);
 println!("Correction: {}", output.output);
 // Also available: output.p_term, output.i_term, output.d_term
@@ -114,7 +117,8 @@ Available actions:
 The baroreceptor reflex: measure → compare → correct → verify:
 
 ```rust
-use agent_homeostasis::FeedbackLoop;
+use agent_homeostasis::{Action, ActionRule, FeedbackLoop, Gauge, PIDController};
+use std::collections::HashMap;
 
 let mut loop_ = FeedbackLoop::new();
 loop_.add_gauge(Gauge::latency_ms(100.0), PIDController::default_tuned());
@@ -132,6 +136,8 @@ An organism doesn't just regulate temperature — it simultaneously regulates te
 ```rust
 use agent_homeostasis::HomeostaticAgent;
 
+fn main() -> anyhow::Result<()> {
+
 let mut agent = HomeostaticAgent::default_agent("my-agent");
 // Comes pre-configured with: accuracy, latency, error_rate, memory_pressure, temperature
 
@@ -143,6 +149,8 @@ println!("Agent health: {:.1}%", health * 100.0);
 
 // Simulate stabilization over 100 steps
 let history = agent.simulate_stabilization(100, 0.05);
+Ok(())
+}
 ```
 
 ### Ecology — Multi-Agent Ecosystem
@@ -151,13 +159,14 @@ Organisms share an ecosystem — they compete for resources, cooperate on tasks,
 
 ```rust
 use agent_homeostasis::ecology::{Ecology, ResourcePool};
+use agent_homeostasis::HomeostaticAgent;
 
 let pool = ResourcePool::new(100.0, 64.0, 1000.0, 100_000.0);
 // gpu_compute, memory_gb, rate_limit, token_budget
 
 let mut ecology = Ecology::new(pool);
-ecology.add_agent(agent1);
-ecology.add_agent(agent2);
+ecology.add_agent(HomeostaticAgent::default_agent("a"));
+ecology.add_agent(HomeostaticAgent::default_agent("b"));
 
 // Balance resources proportionally by health
 let allocations = ecology.balance_resources();
@@ -173,21 +182,11 @@ println!("Fittest: {}", ecology.fittest().unwrap().id);
 
 ## 🔬 Testing
 
-54 tests covering all modules:
-
 ```bash
 cargo test
 ```
 
-Key test scenarios:
-- PID controller converges to setpoint from arbitrary initial values
-- Anti-windup prevents integral term explosion
-- Gauges correctly detect out-of-bounds conditions
-- Health score decreases when gauges drift from ideal
-- Corrective actions fire at the right thresholds and directions
-- Ecology balances resource allocation proportionally
-- Feedback loop stabilizes oscillating systems
-- Dynamic setpoints adjust correctly when conditions activate
+The tests cover the controller terms and limits, range checks, health, rule firing and resource shares. They do not show that any loop converges or is stable.
 
 ## 📦 Dependencies
 
@@ -200,7 +199,7 @@ Key test scenarios:
 
 ```toml
 [dependencies]
-agent-homeostasis = "0.1"
+agent-homeostasis = "0.2"   # see crates.io
 ```
 
 ```rust
@@ -228,6 +227,10 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 ```
+
+## Version history
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## 📜 License
 

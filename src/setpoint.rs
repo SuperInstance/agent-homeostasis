@@ -65,6 +65,9 @@ impl Setpoint<f64> {
     ///
     /// Uses a quadratic falloff from ideal toward the bounds.
     pub fn satisfaction(&self, value: f64) -> f64 {
+        if value.is_nan() {
+            return -1.0;
+        }
         if self.contains(value) {
             let range = self.max - self.min;
             if range == 0.0 {

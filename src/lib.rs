@@ -24,6 +24,10 @@
 //! - [`organism`] — The whole agent as an organism
 //! - [`ecology`] — Multi-agent ecology
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
+
 pub mod action;
 pub mod controller;
 pub mod ecology;
@@ -32,9 +36,9 @@ pub mod gauge;
 pub mod organism;
 pub mod setpoint;
 
-pub use action::{Action, ActionRule, ActionResult};
+pub use action::{Action, ActionResult, ActionRule};
 pub use controller::PIDController;
-pub use ecology::{Ecology, ResourcePool, ResourceAllocation};
+pub use ecology::{Ecology, ResourceAllocation, ResourcePool};
 pub use feedback::FeedbackLoop;
 pub use gauge::Gauge;
 pub use organism::HomeostaticAgent;

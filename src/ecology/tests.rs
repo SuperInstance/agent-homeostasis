@@ -5,7 +5,11 @@ fn make_agent(id: &str, health: f64) -> HomeostaticAgent {
     let mut agent = HomeostaticAgent::new(id);
     // Add a single gauge that we control
     agent.add_gauge(
-        Gauge::new("test", health, crate::setpoint::Setpoint::new(0.0, 1.0, 0.8)),
+        Gauge::new(
+            "test",
+            health,
+            crate::setpoint::Setpoint::new(0.0, 1.0, 0.8),
+        ),
         crate::controller::PIDController::default_tuned(),
         1.0,
     );
@@ -38,7 +42,7 @@ fn test_ecology_health_average() {
     // plus satisfaction of 0.7 in same range
     // Not exact 0.8, but should be between 0 and 1
     let h = ecology.ecology_health();
-    assert!(h >= 0.0 && h <= 1.0);
+    assert!((0.0..=1.0).contains(&h));
 }
 
 #[test]
@@ -105,7 +109,8 @@ fn test_critical_agents() {
     ecology.add_agent(low_agent);
     let critical = ecology.critical_agents(0.5);
     assert_eq!(critical.len(), 1);
-    assert_eq!(critical[0].id, "a2"); }
+    assert_eq!(critical[0].id, "a2");
+}
 
 #[test]
 fn test_diversity() {

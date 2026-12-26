@@ -77,14 +77,22 @@ impl ResourcePool {
     }
 
     /// Get total utilization (0.0 to 1.0).
+    /// Mean of the allocated fraction of each resource that has any capacity.
     pub fn utilization(&self) -> f64 {
-        let total = self.gpu_compute + self.memory_gb + self.rate_limit + self.token_budget;
-        let allocated = self.allocated_gpu + self.allocated_memory + self.allocated_rate + self.allocated_tokens;
-        if total == 0.0 { 0.0 } else { allocated / total }
+        let fractions: Vec<f64> = [
+            (self.allocated_gpu, self.gpu_compute),
+            (self.allocated_memory, self.memory_gb),
+            (self.allocated_rate, self.rate_limit),
+            (self.allocated_tokens, self.token_budget),
+        ]
+        .into_iter()
+        .filter(|&(_, total)| total > 0.0)
+        .map(|(used, total)| used / total)
+        .collect();
+        fractions.iter().sum::<f64>() / fractions.len().max(1) as f64
     }
 }
 
-/// A resource allocation for a single agent.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResourceAllocation {
     /// Agent ID
@@ -161,6 +169,16 @@ impl Ecology {
     ///
     /// Healthier agents get more resources (they're performing well, reward them).
     /// Unhealthy agents get enough to recover but not enough to waste.
+    /// `agents` is public, so bring the lists that run alongside it up to date.
+    fn sync_lists(&mut self) {
+        self.allocations = self
+            .agents
+            .iter()
+            .map(|a| ResourceAllocation::new(&a.id))
+            .collect();
+        self.fitness_landscape = self.agents.iter().map(|a| a.health).collect();
+    }
+
     pub fn balance_resources(&mut self) -> Vec<ResourceAllocation> {
         let n = self.agents.len() as f64;
         if n == 0.0 {
@@ -168,7 +186,7 @@ impl Ecology {
         }
 
         let total_health: f64 = self.agents.iter().map(|a| a.health).sum();
-        let total_health = if total_health == 0.0 { n } else { total_health };
+        self.sync_lists();
 
         // Reset allocations
         self.resource_pool.allocated_gpu = 0.0;
@@ -177,7 +195,11 @@ impl Ecology {
         self.resource_pool.allocated_tokens = 0.0;
 
         for (i, agent) in self.agents.iter().enumerate() {
-            let share = agent.health / total_health;
+            let share = if total_health > 0.0 {
+                agent.health / total_health
+            } else {
+                1.0 / n
+            };
 
             let alloc = &mut self.allocations[i];
             alloc.gpu_compute = self.resource_pool.gpu_compute * share;
@@ -210,11 +232,17 @@ impl Ecology {
         }
 
         let equal_share = 1.0 / n;
-        let floor = equal_share * floor_fraction;
+        // A floor above the equal share would hand out more than there is.
+        let fraction = if floor_fraction.is_nan() {
+            0.0
+        } else {
+            floor_fraction.clamp(0.0, 1.0)
+        };
+        let floor = equal_share * fraction;
         let remaining_fraction = 1.0 - floor * n;
 
         let total_health: f64 = self.agents.iter().map(|a| a.health).sum();
-        let total_health = if total_health == 0.0 { n } else { total_health };
+        self.sync_lists();
 
         self.resource_pool.allocated_gpu = 0.0;
         self.resource_pool.allocated_memory = 0.0;
@@ -223,7 +251,12 @@ impl Ecology {
 
         for (i, agent) in self.agents.iter().enumerate() {
             let bonus = if remaining_fraction > 0.0 {
-                (agent.health / total_health) * remaining_fraction
+                let part = if total_health > 0.0 {
+                    agent.health / total_health
+                } else {
+                    equal_share
+                };
+                part * remaining_fraction
             } else {
                 0.0
             };
@@ -271,17 +304,28 @@ impl Ecology {
 
     /// Find agents in critical condition (below health threshold).
     pub fn critical_agents(&self, threshold: f64) -> Vec<&HomeostaticAgent> {
-        self.agents.iter().filter(|a| a.health < threshold).collect()
+        self.agents
+            .iter()
+            .filter(|a| a.health < threshold)
+            .collect()
     }
 
     /// Get the most fit agent (highest health).
     pub fn fittest(&self) -> Option<&HomeostaticAgent> {
-        self.agents.iter().max_by(|a, b| a.health.partial_cmp(&b.health).unwrap_or(std::cmp::Ordering::Equal))
+        self.agents.iter().max_by(|a, b| {
+            a.health
+                .partial_cmp(&b.health)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     }
 
     /// Get the least fit agent (lowest health).
     pub fn least_fit(&self) -> Option<&HomeostaticAgent> {
-        self.agents.iter().min_by(|a, b| a.health.partial_cmp(&b.health).unwrap_or(std::cmp::Ordering::Equal))
+        self.agents.iter().min_by(|a, b| {
+            a.health
+                .partial_cmp(&b.health)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     }
 
     /// Compute population diversity (variance of health scores).
@@ -290,10 +334,12 @@ impl Ecology {
             return 0.0;
         }
         let mean = self.ecology_health();
-        let variance: f64 = self.agents
+        let variance: f64 = self
+            .agents
             .iter()
             .map(|a| (a.health - mean).powi(2))
-            .sum::<f64>() / self.agents.len() as f64;
+            .sum::<f64>()
+            / self.agents.len() as f64;
         variance
     }
 }
